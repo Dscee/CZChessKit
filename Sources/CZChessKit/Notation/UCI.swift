@@ -41,7 +41,7 @@ public enum UCI {
 
         // Castling
         var castling: CastlingSide?
-        if piece.type == .king {
+        if piece.type == .king, from == CastlingRights.kingSquare(for: piece.color) {
             let fileDiff = to.file - from.file
             if fileDiff == 2 { castling = .kingside }
             if fileDiff == -2 { castling = .queenside }

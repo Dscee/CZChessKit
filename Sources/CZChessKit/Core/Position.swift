@@ -77,20 +77,17 @@ public struct Position: Equatable, Hashable, Codable, Sendable {
             newPosition.board.removePiece(at: capturedSquare)
         }
 
-        // Castling — move rook
-        if let castling = move.castling {
-            let rank = move.piece.color == .white ? 0 : 7
-            switch castling {
-            case .kingside:
-                newPosition.board.movePiece(
-                    from: Square(file: 7, rank: rank),
-                    to: Square(file: 5, rank: rank)
-                )
-            case .queenside:
-                newPosition.board.movePiece(
-                    from: Square(file: 0, rank: rank),
-                    to: Square(file: 3, rank: rank)
-                )
+        // Castling — move rook, but only if the king left its home square and
+        // a rook of the same colour stands on the corner. Otherwise the move is
+        // treated as a plain king move so no piece is erased or conjured.
+        if let castling = move.castling,
+           move.piece.type == .king,
+           move.from == CastlingRights.kingSquare(for: move.piece.color) {
+            let color = move.piece.color
+            let rookFrom = CastlingRights.rookSquare(for: color, side: castling)
+            let rookTo = Square(file: castling == .kingside ? 5 : 3, rank: rookFrom.rank)
+            if board.piece(at: rookFrom) == Piece(type: .rook, color: color) {
+                newPosition.board.movePiece(from: rookFrom, to: rookTo)
             }
         }
 

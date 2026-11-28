@@ -311,11 +311,16 @@ public struct MoveGenerator {
         let board = position.board
         let rank = color == .white ? 0 : 7
 
+        // Castling rights alone are not trusted: the king must be on its home square
+        guard from == CastlingRights.kingSquare(for: color),
+              position.castlingRights.hasAny(for: color) else { return moves }
+
         // Cannot castle in check
         guard !isInCheck(position: position, color: color) else { return moves }
 
         // Kingside
-        if position.castlingRights.kingside(for: color) {
+        if position.castlingRights.kingside(for: color),
+           CastlingRights.piecesInPlace(for: color, side: .kingside, on: board) {
             let f = Square(file: 5, rank: rank)
             let g = Square(file: 6, rank: rank)
 
@@ -327,7 +332,8 @@ public struct MoveGenerator {
         }
 
         // Queenside
-        if position.castlingRights.queenside(for: color) {
+        if position.castlingRights.queenside(for: color),
+           CastlingRights.piecesInPlace(for: color, side: .queenside, on: board) {
             let d = Square(file: 3, rank: rank)
             let c = Square(file: 2, rank: rank)
             let b = Square(file: 1, rank: rank)

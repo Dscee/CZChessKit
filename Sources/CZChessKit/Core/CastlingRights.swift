@@ -97,3 +97,35 @@ public struct CastlingRights: Equatable, Hashable, Codable, Sendable {
         self.blackQueenside = fen.contains("q")
     }
 }
+
+// MARK: - Board consistency
+
+extension CastlingRights {
+
+    /// Home square of the king for color (e1 / e8)
+    public static func kingSquare(for color: Color) -> Square {
+        Square(file: 4, rank: color == .white ? 0 : 7)
+    }
+
+    /// Starting corner of the castling rook for color and side (h1 / a1 / h8 / a8)
+    public static func rookSquare(for color: Color, side: CastlingSide) -> Square {
+        Square(file: side == .kingside ? 7 : 0, rank: color == .white ? 0 : 7)
+    }
+
+    /// Whether the king and rook for this castling stand on their home squares
+    public static func piecesInPlace(for color: Color, side: CastlingSide, on board: Board) -> Bool {
+        board.piece(at: kingSquare(for: color)) == Piece(type: .king, color: color) &&
+        board.piece(at: rookSquare(for: color, side: side)) == Piece(type: .rook, color: color)
+    }
+
+    /// Rights with every entry removed whose king or rook is not on its home square.
+    /// FEN strings from external sources often say `KQkq` regardless of the board.
+    public func validated(against board: Board) -> CastlingRights {
+        CastlingRights(
+            whiteKingside: whiteKingside && Self.piecesInPlace(for: .white, side: .kingside, on: board),
+            whiteQueenside: whiteQueenside && Self.piecesInPlace(for: .white, side: .queenside, on: board),
+            blackKingside: blackKingside && Self.piecesInPlace(for: .black, side: .kingside, on: board),
+            blackQueenside: blackQueenside && Self.piecesInPlace(for: .black, side: .queenside, on: board)
+        )
+    }
+}

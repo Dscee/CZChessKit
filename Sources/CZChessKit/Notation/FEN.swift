@@ -30,7 +30,8 @@ public enum FEN {
         guard let activeColor = parseColor(parts[1]) else { return nil }
 
         // 3. Castling rights
-        guard let castlingRights = CastlingRights(fen: parts[2]) else { return nil }
+        // Rights that don't match the board (king or rook off its home square) are dropped
+        guard let castlingRights = CastlingRights(fen: parts[2])?.validated(against: board) else { return nil }
 
         // 4. En passant
         let enPassantSquare: Square?
