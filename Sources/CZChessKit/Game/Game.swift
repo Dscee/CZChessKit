@@ -225,10 +225,26 @@ public struct Game {
         status = .gameOver(result: .win(color.opposite, reason: .resignation))
     }
 
-    /// Timeout - player ran out of time
+    /// Timeout - player ran out of time.
+    /// A draw when the opponent has no material left to deliver mate.
     public mutating func timeout(color: Color) {
         guard status == .active else { return }
-        status = .gameOver(result: .win(color.opposite, reason: .timeout))
+        let opponent = color.opposite
+        if hasInsufficientMatingMaterial(for: opponent) {
+            status = .gameOver(result: .draw(.insufficientMaterial))
+        } else {
+            status = .gameOver(result: .win(opponent, reason: .timeout))
+        }
+    }
+
+    /// Whether `color` alone is left with a bare king or a king and one minor piece,
+    /// so it cannot win on time.
+    public func hasInsufficientMatingMaterial(for color: Color) -> Bool {
+        let pieces = latestPosition.board.squares(for: color)
+        let nonKingTypes = pieces.map { $0.piece.type }.filter { $0 != .king }
+        guard let onlyPieceType = nonKingTypes.first else { return true }
+        guard nonKingTypes.count == 1 else { return false }
+        return onlyPieceType == .bishop || onlyPieceType == .knight
     }
 
     /// Draw by agreement
